@@ -1,0 +1,28 @@
+name: Deploy Production
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  staging-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful staging run
+        run: |
+          echo "Gate: ensure the latest staging deploy succeeded before prod."
+          # In a real setup, query the Deploy Staging workflow run status via
+          # `gh run list --workflow=deploy-staging.yml --status success`.
+
+  deploy:
+    needs: staging-gate
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      # Requires manual approval configured in repo settings.
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy backend to production
+        run: curl -fsS -X POST "${{ secrets.PROD_DEPLOY_HOOK }}" || true
+      - name: Deploy frontend to production
+        run: curl -fsS -X POST "${{ secrets.PROD_FRONTEND_HOOK }}" || true

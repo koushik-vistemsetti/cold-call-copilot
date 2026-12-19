@@ -43,6 +43,12 @@ async def main():
         _, r = await timed(c, "POST", "/api/v1/prospects", headers=h,
                            json={"name": "Bench Prospect"})
         pid = r.json()["id"]
+        _, r = await timed(c, "POST", "/api/v1/calls", headers=h,
+                           json={"prospect_id": pid})
+        call_id = r.json()["id"]
+        await c.post(f"/api/v1/calls/{call_id}/transcript", headers=h,
+                     json={"speaker": "prospect",
+                           "text": "Your price is too high, tell me more"})
 
         results = {}
         # warmup
@@ -55,7 +61,9 @@ async def main():
             ("prospect_get", "GET", f"/api/v1/prospects/{pid}", {"headers": h}),
             ("playbooks_list", "GET", "/api/v1/playbooks", {"headers": h}),
             ("analytics", "GET", "/api/v1/analytics/overview", {"headers": h}),
-            ("insight_mock", "POST", "/api/v1/calls/bench/insights",
+            ("insight_mock", "POST", f"/api/v1/calls/{call_id}/insights",
+             {"headers": h, "json": {}}),
+            ("insight_stream", "POST", f"/api/v1/calls/{call_id}/insights/stream",
              {"headers": h, "json": {}}),
         ]:
             vals = []
